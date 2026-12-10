@@ -32,9 +32,9 @@ public final class MetricsDemoRunner {
         metrics.recordErrorOperation();
 
         // Дополнительно для эксперимента:
-        //metrics.recordTicketSold();
-        //metrics.recordSeatTakenError();
-        //metrics.recordErrorOperation();
+        metrics.recordTicketSold();
+        metrics.recordSeatTakenError();
+        metrics.recordErrorOperation();
 
         LOGGER.info(
                 "Metrics updated: total={}, success={}, error={}, sold={}, seatTaken={}",
