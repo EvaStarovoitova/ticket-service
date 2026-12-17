@@ -46,7 +46,7 @@ public class TicketServiceTest {
     @Test
     void testCancelTicket() {
         Ticket ticket = service.bookTicket(event, customer);
-        assertEquals(999, event.availableSeats);//0
+        assertEquals(0, event.availableSeats);//0
 
         service.cancelTicket(ticket.id);
         assertEquals(1, event.availableSeats); // место вернулось
