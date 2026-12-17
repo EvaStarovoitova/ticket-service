@@ -5,7 +5,7 @@ pipeline {
         choice(
             name: 'APP_ENV',
             choices: ['dev', 'test'],
-            description: 'Окружение'
+            description: 'Окружение для запуска'
         )
     }
 
@@ -44,7 +44,7 @@ pipeline {
                 withCredentials([string(credentialsId: 'admin-cancel-token', variable: 'ADMIN_CANCEL_TOKEN')]) {
                     bat """
                         if not exist "config\\${params.APP_ENV}.properties" exit /b 1
-                        call mvn -q exec:java "-Dapp.config=config/${params.APP_ENV}.properties"
+                        call mvn -q exec:java -Dexec.mainClass=by.ipprpo.ticket.Application "-Dapp.config=config/${params.APP_ENV}.properties"
                     """
                 }
             }
