@@ -42,6 +42,6 @@ public class Application {
             System.out.println("Отказ при отмене билета: " + ex.getMessage());
         }
 
-        System.out.println("Сборка: lab8-final");
+        System.out.println("Сборка: lab8");
     }
 }
