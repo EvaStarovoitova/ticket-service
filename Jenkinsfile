@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    environment {
+        DEPLOY_DIR = 'D:\\JenkinsDeploy\\TicketService'
+    }
+
     parameters {
         choice(
             name: 'APP_ENV',
@@ -39,12 +43,31 @@ pipeline {
             }
         }
 
-        stage('Run Check') {
+        stage('Deploy') {
+            steps {
+                bat """
+                    if not exist "target\\application.jar" exit /b 1
+                    if not exist "%DEPLOY_DIR%\\backup" mkdir "%DEPLOY_DIR%\\backup"
+                    if exist "%DEPLOY_DIR%\\application.jar" copy /Y "%DEPLOY_DIR%\\application.jar" "%DEPLOY_DIR%\\backup\\previous-application.jar" >nul
+                    copy /Y "target\\application.jar" "%DEPLOY_DIR%\\application.jar" >nul
+                    xcopy /Y /I "config\\*.properties" "%DEPLOY_DIR%\\config\\" >nul
+                """
+            }
+        }
+
+        stage('Run and Verify') {
             steps {
                 withCredentials([string(credentialsId: 'admin-cancel-token', variable: 'ADMIN_CANCEL_TOKEN')]) {
                     bat """
-                        if not exist "config\\${params.APP_ENV}.properties" exit /b 1
-                        call mvn -q exec:java -Dexec.mainClass=by.ipprpo.ticket.Application "-Dapp.config=config/${params.APP_ENV}.properties"
+                        java "-Dfile.encoding=UTF-8" "-Dsun.stdout.encoding=UTF-8" "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" > "%DEPLOY_DIR%\\last-run.log" 2>&1
+                        set "EXIT=%ERRORLEVEL%"
+                        type "%DEPLOY_DIR%\\last-run.log"
+                        if not "%EXIT%"=="0" goto :rollback
+                        findstr /C:"Окружение: %APP_ENV%" "%DEPLOY_DIR%\\last-run.log" >nul || goto :rollback
+                        exit /b 0
+                        :rollback
+                        if exist "%DEPLOY_DIR%\\backup\\previous-application.jar" copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" >nul
+                        exit /b 1
                     """
                 }
             }
