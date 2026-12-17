@@ -56,21 +56,23 @@ pipeline {
         }
 
         stage('Run and Verify') {
-            steps {
-                withCredentials([string(credentialsId: 'admin-cancel-token', variable: 'ADMIN_CANCEL_TOKEN')]) {
-                    bat """
-                        java "-Dfile.encoding=UTF-8" "-Dsun.stdout.encoding=UTF-8" "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" > "%DEPLOY_DIR%\\last-run.log" 2>&1
-                        set "EXIT=%ERRORLEVEL%"
-                        type "%DEPLOY_DIR%\\last-run.log"
-                        if not "%EXIT%"=="0" goto :rollback
-                        findstr /C:"Окружение: %APP_ENV%" "%DEPLOY_DIR%\\last-run.log" >nul || goto :rollback
-                        exit /b 0
-                        :rollback
-                        if exist "%DEPLOY_DIR%\\backup\\previous-application.jar" copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" >nul
-                        exit /b 1
-                    """
+                    steps {
+                        withCredentials([string(credentialsId: 'admin-cancel-token', variable: 'ADMIN_CANCEL_TOKEN')]) {
+                            bat """
+                                java "-Dfile.encoding=UTF-8" "-Dsun.stdout.encoding=UTF-8" "-Dapp.config=%DEPLOY_DIR%\\config\\%APP_ENV%.properties" -jar "%DEPLOY_DIR%\\application.jar" > "%DEPLOY_DIR%\\last-run.log" 2>&1
+                                set "EXIT=%ERRORLEVEL%"
+                                type "%DEPLOY_DIR%\\last-run.log"
+                                if not "%EXIT%"=="0" goto :rollback
+                                findstr /C:"env=%APP_ENV%" "%DEPLOY_DIR%\\last-run.log" >nul || goto :rollback
+                                exit /b 0
+                                :rollback
+                                if exist "%DEPLOY_DIR%\\backup\\previous-application.jar" copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar" >nul
+                                exit /b 1
+                            """
+                        }
+                    }
                 }
-            }
-        }
+
+
     }
 }
