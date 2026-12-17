@@ -6,38 +6,28 @@ import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 
 public class TicketMetrics {
 
-    private final PrometheusMeterRegistry registry;
-    private final Counter totalOperations;
-    private final Counter successOperations;
-    private final Counter errorOperations;
-    private final Counter ticketsSold;
-    private final Counter seatTakenAttempts;
+    private final PrometheusMeterRegistry registry =
+            new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
 
-    public TicketMetrics() {
-        this(new PrometheusMeterRegistry(PrometheusConfig.DEFAULT));
-    }
+    private final Counter totalOperations = register(
+            "application_operations_total",
+            "Total number of ticket service operations");
+    private final Counter successOperations = register(
+            "application_operations_success_total",
+            "Number of successful ticket service operations");
+    private final Counter errorOperations = register(
+            "application_operations_error_total",
+            "Number of failed or rejected ticket service operations");
+    private final Counter ticketsSold = register(
+            "tickets_sold_total",
+            "Number of tickets successfully sold");
+    private final Counter seatTakenAttempts = register(
+            "ticket_seat_taken_total",
+            "Attempts to buy a ticket when no seats are available");
 
-    public TicketMetrics(final PrometheusMeterRegistry registry) {
-        this.registry = registry;
-
-        this.totalOperations = Counter.builder("application_operations_total")
-                .description("Total number of ticket service operations")
-                .register(registry);
-
-        this.successOperations = Counter.builder("application_operations_success_total")
-                .description("Number of successful ticket service operations")
-                .register(registry);
-
-        this.errorOperations = Counter.builder("application_operations_error_total")
-                .description("Number of failed or rejected ticket service operations")
-                .register(registry);
-
-        this.ticketsSold = Counter.builder("tickets_sold_total")
-                .description("Number of tickets successfully sold")
-                .register(registry);
-
-        this.seatTakenAttempts = Counter.builder("ticket_seat_taken_total")
-                .description("Attempts to buy a ticket when no seats are available")
+    private Counter register(final String name, final String description) {
+        return Counter.builder(name)
+                .description(description)
                 .register(registry);
     }
 

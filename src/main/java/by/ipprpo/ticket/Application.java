@@ -9,20 +9,37 @@ import by.ipprpo.ticket.service.TicketService;
 
 public class Application {
     public static void main(String[] args) {
-        TicketRepository repository = new InMemoryTicketRepository();
-        TicketService service = new TicketService(repository);//внедряем в сервис через контсруктор
+        ApplicationConfig config = ApplicationConfig.load();
 
-        Event event = new Event(1, "Концерт", 1);
+        TicketRepository repository = new InMemoryTicketRepository();
+        TicketService service = new TicketService(repository, config);
+
+        Event event = new Event(1, "Концерт", config.getAvailableTickets());
         Customer customer = new Customer(1, "Иван");
 
+        System.out.println("Окружение: " + config.getEnvironment());
         System.out.println("Мест в начале: " + event.availableSeats);
+        System.out.println("Лимит билетов в одном заказе: " + config.getMaxTicketsPerOrder());
 
-        // Покупка
-        Ticket ticket = service.bookTicket(event, customer);
-        System.out.println("Билет куплен, мест осталось: " + event.availableSeats);
+        // Покупка в пределах лимита (1 билет)
+        Ticket ticket = service.bookTicket(event, customer, 1);
+        System.out.println("Куплен 1 билет, мест осталось: " + event.availableSeats);
 
-        // Отмена
-        service.cancelTicket(ticket.id);
-        System.out.println("Билет отменен, мест стало: " + event.availableSeats);
+        // Проверка лимита: пробуем купить 3 билета
+        try {
+            service.bookTicket(event, customer, 3);
+            System.out.println("Куплено 3 билета, мест осталось: " + event.availableSeats);
+        } catch (RuntimeException ex) {
+            System.out.println("Отказ при покупке 3 билетов: " + ex.getMessage());
+        }
+
+        // Отмена с тестовым секретом из переменной окружения (сам токен не выводим!)
+        String adminToken = System.getenv("ADMIN_CANCEL_TOKEN");
+        try {
+            service.cancelTicket(ticket.id, adminToken);
+            System.out.println("Билет отменен, мест стало: " + event.availableSeats);
+        } catch (SecurityException ex) {
+            System.out.println("Отказ при отмене билета: " + ex.getMessage());
+        }
     }
 }
