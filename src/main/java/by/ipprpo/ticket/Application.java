@@ -37,7 +37,7 @@ public class Application {
         String adminToken = System.getenv("ADMIN_CANCEL_TOKEN");
         try {
             service.cancelTicket(ticket.id, adminToken);
-            System.out.println("Билет отменен, мест стало: " + event.availableSeats);
+            System.out.println("Билет отменен, мест стaло: " + event.availableSeats);
         } catch (SecurityException ex) {
             System.out.println("Отказ при отмене билета: " + ex.getMessage());
         }
