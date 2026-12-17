@@ -41,5 +41,7 @@ public class Application {
         } catch (SecurityException ex) {
             System.out.println("Отказ при отмене билета: " + ex.getMessage());
         }
+
+        System.out.println("Сборка: lab8-final");
     }
 }
