@@ -41,16 +41,16 @@ pipeline {
 
         stage('Config & Run Check') {
             steps {
-                bat """
-                    if not exist "config\\${params.APP_ENV}.properties" (
-                        echo ERROR: Config file config\\${params.APP_ENV}.properties not found
-                        exit /b 1
-                    )
-                    call mvn -q dependency:build-classpath -Dmdep.outputFile=target\\cp.txt
-                    set /p CP=<target\\cp.txt
-                    java "-Dfile.encoding=UTF-8" "-Dsun.stdout.encoding=UTF-8" "-Dapp.config=config/${params.APP_ENV}.properties" -cp "target\\classes;%CP%" by.ipprpo.ticket.Application > target\\app-run.log 2>&1
-                    powershell -NoProfile -Command "Get-Content target\\app-run.log -Tail 30"
-                """
+                withCredentials([string(credentialsId: 'admin-cancel-token', variable: 'ADMIN_CANCEL_TOKEN')]) {
+                    bat """
+                        if not exist "config\\${params.APP_ENV}.properties" (
+                            echo ERROR: Config file config\\${params.APP_ENV}.properties not found
+                            exit /b 1
+                        )
+                        powershell -NoProfile -Command "& { mvn -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt; \$cp = Get-Content target/cp.txt -Raw; java '-Dfile.encoding=UTF-8' '-Dsun.stdout.encoding=UTF-8' '-Dapp.config=config/${params.APP_ENV}.properties' -cp ('target/classes;' + \$cp) by.ipprpo.ticket.Application }" > target\\app-run.log 2>&1
+                        powershell -NoProfile -Command "Get-Content target\\app-run.log -Tail 30"
+                    """
+                }
             }
         }
     }
